@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AquaNow | Water Delivered Fast</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+
+<style>
+body {
+  margin:0;
+  font-family:'Inter',sans-serif;
+  background:#f4f9ff;
+  color:#0A4D8C;
+}
+
+.container {
+  max-width:480px;
+  margin:auto;
+  padding:20px;
+}
+
+.logo {
+  text-align:center;
+  font-size:28px;
+  font-weight:800;
+}
+
+.tagline {
+  text-align:center;
+  font-size:14px;
+  color:#555;
+  margin-bottom:25px;
+}
+
+.card {
+  background:#ffffff;
+  padding:20px;
+  border-radius:12px;
+  box-shadow:0 8px 20px rgba(0,0,0,0.05);
+}
+
+input, select, button {
+  width:100%;
+  padding:14px;
+  margin-top:12px;
+  border-radius:8px;
+  border:1px solid #ddd;
+  font-size:14px;
+}
+
+button {
+  background:#1EC8FF;
+  color:#fff;
+  font-weight:600;
+  border:none;
+  margin-top:20px;
+}
+
+button:disabled {
+  opacity:0.6;
+}
+
+.footer {
+  text-align:center;
+  font-size:12px;
+  margin-top:25px;
+  color:#888;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<div class="logo">💧 AquaNow</div>
+<div class="tagline">Clean 20L drinking water delivered fast</div>
+
+<div class="card">
+
+<label>Quantity (20L Bottles)</label>
+<select id="quantity">
+  <option value="1">1 Bottle</option>
+  <option value="2">2 Bottles</option>
+  <option value="3">3 Bottles</option>
+  <option value="4">4 Bottles</option>
+  <option value="5">5 Bottles</option>
+</select>
+
+<label>Return Empty Bottles?</label>
+<select id="returnBottles">
+  <option>Yes</option>
+  <option>No</option>
+</select>
+
+<label>House / Apartment</label>
+<input type="text" id="houseNumber" placeholder="e.g. A-204">
+
+<label>Phone Number</label>
+<input type="tel" id="phoneInput" placeholder="07XXXXXXXX">
+
+<label>Payment Method</label>
+<select id="paymentMethod">
+  <option>M-Pesa (Instant)</option>
+  <option>Pay on Delivery</option>
+</select>
+
+<!-- 🔥 TRUST + CONVERSION BLOCK -->
+<p style="margin-top:12px; font-size:14px; color:#333;">
+💰 KES 150 per bottle  
+📍 Serving your area today  
+🚚 Delivery: ~30–60 mins
+</p>
+
+<button id="confirmBtn">Confirm Order</button>
+
+</div>
+
+<div class="footer">
+Fast • Reliable • Estate Trusted
+</div>
+
+</div>
+
+<script>
+
+// 🔥 CHANGE THIS ONCE AFTER BACKEND DEPLOY
+const API_BASE = "https://your-backend.onrender.com";
+
+const PRICE_PER_BOTTLE = 150;
+
+document.getElementById('confirmBtn').addEventListener('click', async function() {
+
+  const btn = document.getElementById('confirmBtn');
+  btn.innerText = "Processing...";
+  btn.disabled = true;
+
+  try {
+
+    let quantity = parseInt(document.getElementById('quantity').value);
+    let returnBottles = document.getElementById('returnBottles').value;
+    let houseNumber = document.getElementById('houseNumber').value.trim();
+    let phoneNumber = document.getElementById('phoneInput').value.trim();
+    let paymentMethod = document.getElementById('paymentMethod').value;
+
+    // 🧠 VALIDATION
+    if (!houseNumber) {
+      alert("Enter your house/apartment");
+      throw "validation";
+    }
+
+    if (!phoneNumber) {
+      alert("Enter your phone number");
+      throw "validation";
+    }
+
+    if (phoneNumber.startsWith('0')) {
+      phoneNumber = phoneNumber.replace(/^0/, '254');
+    }
+
+    if (!/^2547\d{8}$/.test(phoneNumber)) {
+      alert("Invalid phone number. Use 2547XXXXXXXX");
+      throw "validation";
+    }
+
+    // 💰 PRICE
+    const amount = quantity * PRICE_PER_BOTTLE;
+
+    const confirmOrder = confirm(
+      `Confirm Order:\n\n${quantity} Bottle(s)\nTotal: KES ${amount}\n\nProceed?`
+    );
+
+    if (!confirmOrder) throw "cancel";
+
+    const order = {
+      quantity,
+      returnBottles,
+      houseNumber,
+      phoneNumber,
+      paymentMethod,
+      amount
+    };
+
+    // 📦 CREATE ORDER
+    const orderRes = await fetch(`${API_BASE}/orders`, {
+      method: "POST",
+      headers: {"Content-Type":"application/json"},
+      body: JSON.stringify(order)
+    });
+
+    const orderData = await orderRes.json();
+
+    if (!orderData.success) {
+      alert("Failed to place order");
+      throw "order failed";
+    }
+
+    // 💳 PAYMENT
+    if (paymentMethod === "M-Pesa (Instant)") {
+
+      const stkRes = await fetch(`${API_BASE}/payments/stk`, {
+        method: "POST",
+        headers: {"Content-Type":"application/json"},
+        body: JSON.stringify({
+          phone: phoneNumber,
+          amount: amount,
+          orderId: orderData.orderId
+        })
+      });
+
+      const stkData = await stkRes.json();
+
+      if (stkData.success) {
+        alert("📲 Payment request sent. Check your phone.");
+      } else {
+        alert("Order received. Payment issue — we will contact you.");
+      }
+
+    } else {
+      alert("✅ Order received! Pay on delivery.");
+    }
+
+    // 🧼 RESET
+    document.getElementById('houseNumber').value = "";
+    document.getElementById('phoneInput').value = "";
+
+  } catch (err) {
+    console.log(err);
+  }
+
+  btn.innerText = "Confirm Order";
+  btn.disabled = false;
+
+});
+</script>
+
+</body>
+</html>
